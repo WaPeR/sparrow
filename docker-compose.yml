@@ -1,0 +1,16 @@
+services:
+  publicarx:
+    build: .
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      PUBLICARX_DATA_DIR: /data
+    ports:
+      # Solo accesible desde la propia máquina; pon delante Caddy/Nginx con HTTPS.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - publicarx_data:/data
+
+volumes:
+  publicarx_data:

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Borradores') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ t('Borradores') }}</h1>
+    <p class="muted">{{ t('Revisa el texto y pulsa «Publicar en X»: se abrirá el compositor oficial con todo listo. Allí solo tienes que pulsar «Publicar». Si ya publicaste desde el aviso de Telegram, marca «Ya lo publiqué».') }}</p>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('main.sources_list') }}">{{ t('Gestionar fuentes') }}</a>
+</div>
+
+{% if not drafts %}
+  <div class="card empty">
+    <h2>{{ t('No hay borradores pendientes') }}</h2>
+    <p class="muted">{{ t('Cuando tu blog publique una entrada nueva o tu canal suba un vídeo, aparecerá aquí un borrador listo para revisar y publicar en X.') }}</p>
+    <p><a class="btn btn-primary" href="{{ url_for('main.source_new') }}">{{ t('Añadir una fuente') }}</a></p>
+  </div>
+{% else %}
+  <div class="draft-list">
+    {% for d in drafts %}
+      {% set is_over = (d.post_text or '')|x_len > x_limit %}
+      <article class="card draft" id="draft-{{ d.id }}" data-draft>
+        <header class="draft-head">
+          <div class="draft-meta">
+            <span class="badge badge-{{ d.source_platform }}">{{ 'YouTube' if d.source_platform == 'youtube' else 'RSS' }}</span>
+            <span class="muted">{{ d.source_name }}</span>
+            <span class="muted" aria-hidden="true">·</span>
+            <span class="muted small">{{ d.published_at|localtime }}</span>
+          </div>
+          <div>
+            {% if d.status == 'opened' %}
+              <span class="chip chip-opened">{{ t('Abierto en X · confirma') }}</span>
+            {% else %}
+              <span class="chip chip-pending">{{ t('Pendiente') }}</span>
+            {% endif %}
+          </div>
+        </header>
+
+        <div class="draft-source">
+          {% if d.image_url %}
+            <img class="thumb" src="{{ d.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">
+          {% endif %}
+          <div class="draft-source-text">
+            <a class="draft-title" href="{{ d.link }}" target="_blank" rel="noopener noreferrer">{{ d.title }}</a>
+            {% if d.link %}<div class="muted small break">{{ d.link }}</div>{% endif %}
+          </div>
+        </div>
+
+        <form method="post" action="{{ url_for('main.save_draft', item_id=d.id) }}" class="draft-form" data-x-counter>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="sr-only" for="text-{{ d.id }}">{{ t('Texto para X') }}</label>
+          <textarea id="text-{{ d.id }}" name="text" rows="4" maxlength="2000" data-x-input>{{ d.post_text or '' }}</textarea>
+          <div class="draft-toolbar">
+            <span class="counter {{ 'over' if is_over else '' }}" data-x-counter-output aria-live="polite">{{ (d.post_text or '')|x_len }}/{{ x_limit }}</span>
+            <div class="draft-actions">
+              <button type="submit" class="btn btn-secondary btn-sm" formaction="{{ url_for('main.save_draft', item_id=d.id) }}">{{ t('Guardar') }}</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-copy-target="text-{{ d.id }}">{{ t('Copiar') }}</button>
+              {% if d.status == 'pending' %}
+                <button type="submit" class="btn btn-primary btn-sm" formaction="{{ url_for('main.open_draft', item_id=d.id) }}" data-requires-fit>{{ t('Publicar en X ↗') }}</button>
+              {% else %}
+                <button type="submit" class="btn btn-secondary btn-sm" formaction="{{ url_for('main.open_draft', item_id=d.id) }}" data-requires-fit>{{ t('Reabrir en X ↗') }}</button>
+              {% endif %}
+              <button type="submit" class="btn btn-success btn-sm" formaction="{{ url_for('main.mark_published', item_id=d.id) }}" data-requires-fit title="{{ t('Márcalo si ya lo publicaste en X (también desde el aviso de Telegram)') }}">{{ t('Ya lo publiqué') }}</button>
+              <button type="submit" class="btn btn-danger-ghost btn-sm" formaction="{{ url_for('main.discard_draft', item_id=d.id) }}" data-confirm="{{ t('¿Descartar este borrador? Podrás recuperarlo desde Historial.') }}">{{ t('Descartar') }}</button>
+            </div>
+          </div>
+          {% if d.status == 'opened' %}
+            <p class="hint">{{ t('Se abrió el compositor de X. Si ya pulsaste «Publicar» allí, marca «Ya lo publiqué». Si no, puedes reabrirlo o editar el texto y volver a intentarlo.') }}</p>
+          {% endif %}
+        </form>
+      </article>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · {{ name }}{% endblock %}
+{% block content %}
+<div class="card empty error-page">
+  <p class="error-code">{{ code }}</p>
+  <h1>{{ name }}</h1>
+  <p class="muted">{{ description }}</p>
+  <p>
+    {% if session.get('authenticated') %}
+      <a class="btn btn-primary" href="{{ url_for('main.dashboard') }}">{{ t('Volver a borradores') }}</a>
+    {% else %}
+      <a class="btn btn-primary" href="{{ url_for('main.login') }}">{{ t('Ir a la pantalla de entrada') }}</a>
+    {% endif %}
+  </p>
+</div>
+{% endblock %}

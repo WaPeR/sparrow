@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Historial') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ t('Historial') }}</h1>
+    <p class="muted">{{ t('Publicaciones confirmadas, borradores descartados y registro de actividad.') }}</p>
+  </div>
+</div>
+
+<section aria-labelledby="history-title">
+  <h2 id="history-title" class="section-title">{{ t('Publicados y descartados') }}</h2>
+  {% if not items %}
+    <div class="card empty">
+      <p class="muted">{{ t('Todavía no has marcado ningún borrador como publicado ni lo has descartado.') }}</p>
+    </div>
+  {% else %}
+    <div class="history-list">
+      {% for it in items %}
+        <article class="card history-item">
+          <div class="draft-meta">
+            <span class="badge badge-{{ it.source_platform }}">{{ 'YouTube' if it.source_platform == 'youtube' else 'RSS' }}</span>
+            <span class="muted">{{ it.source_name }}</span>
+            <span class="muted" aria-hidden="true">·</span>
+            {% if it.status == 'published' %}
+              <span class="chip chip-published">{{ t('Publicado') }}</span>
+              <span class="muted small">{{ it.published_at_manual|localtime }}</span>
+            {% else %}
+              <span class="chip chip-discarded">{{ t('Descartado') }}</span>
+              <span class="muted small">{{ it.discarded_at|localtime }}</span>
+            {% endif %}
+          </div>
+          <h3 class="history-title"><a href="{{ it.link }}" target="_blank" rel="noopener noreferrer">{{ it.title }}</a></h3>
+          <pre class="post-text">{{ it.post_text or '' }}</pre>
+          <form method="post" action="{{ url_for('main.restore_draft', item_id=it.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-secondary">{{ t('Volver a borrador') }}</button>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+
+<section class="logs-section" aria-labelledby="logs-title">
+  <h2 id="logs-title" class="section-title">{{ t('Registro de actividad') }}</h2>
+  {% if not logs %}
+    <p class="muted">{{ t('Sin actividad todavía.') }}</p>
+  {% else %}
+    <div class="card log-card">
+      <div class="table-wrap">
+        <table class="logs">
+          <thead>
+            <tr><th scope="col">{{ t('Hora') }}</th><th scope="col">{{ t('Nivel') }}</th><th scope="col">{{ t('Mensaje') }}</th></tr>
+          </thead>
+          <tbody>
+            {% for l in logs %}
+              <tr class="log-{{ l.level|lower }}">
+                <td class="log-time">{{ l.ts|localtime('%d/%m %H:%M') }}</td>
+                <td class="log-level">{{ l.level }}</td>
+                <td>{{ l.message }}{% if l.source_name %} <span class="muted">· {{ l.source_name }}</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

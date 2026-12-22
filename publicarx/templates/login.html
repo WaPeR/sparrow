@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Entrar') }}{% endblock %}
+{% block content %}
+<section class="login-wrap">
+  <div class="card login-card">
+    <h1>{{ t('Entrar') }}</h1>
+    <p class="tagline">{{ t('Sparrow te avisa. Tú solo tienes que publicar.') }}</p>
+    <p class="muted">{{ t('Introduce la contraseña de administración para revisar borradores y fuentes.') }}</p>
+    {% if error %}
+      <div class="flash flash-error" role="alert">{{ error }}</div>
+    {% endif %}
+    <form method="post" action="{{ url_for('main.login') }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next or '' }}">
+      <div class="field">
+        <label for="password">{{ t('Contraseña') }}</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required autofocus>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">{{ t('Entrar') }}</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

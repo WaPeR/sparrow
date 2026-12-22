@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Fuentes') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ t('Fuentes') }}</h1>
+    <p class="muted">{{ t('El feed RSS o Atom de tu blog y el feed público de tu canal de YouTube. Sin claves ni API.') }}</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('main.source_new') }}">{{ t('Añadir fuente') }}</a>
+</div>
+
+{% if not sources %}
+  <div class="card empty">
+    <h2>{{ t('Todavía no hay fuentes') }}</h2>
+    <p class="muted">{{ t('Añade el RSS de tu blog y/o tu canal de YouTube. En la primera comprobación se registra lo ya publicado como línea base, así que no se crearán borradores de contenido antiguo.') }}</p>
+    <p><a class="btn btn-primary" href="{{ url_for('main.source_new') }}">{{ t('Añadir la primera fuente') }}</a></p>
+  </div>
+{% else %}
+  <div class="source-list">
+    {% for s in sources %}
+      <article class="card source">
+        <div class="source-head">
+          <div class="source-title-wrap">
+            <h2 class="source-name">
+              {{ s.name }}
+              <span class="badge badge-{{ s.platform }}">{{ 'YouTube' if s.platform == 'youtube' else 'RSS' }}</span>
+              {% if not s.enabled %}<span class="chip chip-paused">{{ t('Pausada') }}</span>{% endif %}
+            </h2>
+            <p class="muted small break source-url"><a href="{{ s.feed_url }}" target="_blank" rel="noopener noreferrer">{{ s.feed_url }}</a></p>
+          </div>
+          <div class="source-stats">
+            <span class="stat"><strong>{{ s.pending_count }}</strong> {{ t('pendientes') }}</span>
+            <span class="stat"><strong>{{ s.published_count }}</strong> {{ t('publicados') }}</span>
+          </div>
+        </div>
+
+        <div class="source-status small">
+          {% if s.last_error %}
+            <p class="text-error">{{ t('Último error: {error}', error=s.last_error) }}</p>
+          {% elif not s.baseline_done %}
+            <p class="muted">{{ t('Esperando la primera comprobación: las entradas actuales se registrarán como línea base y no se convertirán en borradores.') }}</p>
+          {% endif %}
+          <p class="muted">
+            {{ t('Última comprobación:') }} {{ (s.last_checked_at|localtime) if s.last_checked_at else t('nunca') }}
+            {% if s.last_success_at %} · {{ t('Última correcta:') }} {{ s.last_success_at|localtime }}{% endif %}
+            {% if s.consecutive_failures %} · {{ t('Fallos seguidos:') }} {{ s.consecutive_failures }}{% endif %}
+          </p>
+        </div>
+
+        <div class="source-actions">
+          <form method="post" action="{{ url_for('main.source_check', source_id=s.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-secondary" {{ 'disabled' if not s.enabled }}>{{ t('Comprobar ahora') }}</button>
+          </form>
+          <form method="post" action="{{ url_for('main.source_test', source_id=s.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-secondary" data-confirm="{{ t('Se leerá el feed ahora y se creará un borrador con su última entrada. ¿Continuar?') }}">{{ t('Crear borrador con la última entrada') }}</button>
+          </form>
+          <a class="btn btn-sm btn-ghost" href="{{ url_for('main.source_edit', source_id=s.id) }}">{{ t('Editar') }}</a>
+          <form method="post" action="{{ url_for('main.source_toggle', source_id=s.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-ghost">{{ t('Pausar') if s.enabled else t('Activar') }}</button>
+          </form>
+          <form method="post" action="{{ url_for('main.source_delete', source_id=s.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-danger-ghost" data-confirm="{{ t('¿Eliminar «{name}»? Se borrarán también sus borradores y su historial.', name=s.name) }}">{{ t('Eliminar') }}</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

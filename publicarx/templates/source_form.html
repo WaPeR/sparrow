@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Añadir fuente') if mode == 'new' else t('Editar fuente') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ t('Añadir fuente') if mode == 'new' else t('Editar fuente') }}</h1>
+    <p class="muted">
+      {% if mode == 'new' %}
+        {{ t('Cada fuente se comprueba sola: el feed del blog cada 5 minutos y el de YouTube cada 15.') }}
+      {% else %}
+        {{ t('Cambia el nombre o la plantilla de la fuente.') }}
+      {% endif %}
+    </p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('main.sources_list') }}">{{ t('← Volver a fuentes') }}</a>
+</div>
+
+<form method="post"
+      action="{{ url_for('main.source_new') if mode == 'new' else url_for('main.source_edit', source_id=source.id) }}"
+      class="card form-card stack" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  {% if error %}
+    <div class="flash flash-error" role="alert">{{ error }}</div>
+  {% endif %}
+
+  <div class="field">
+    <label for="name">{{ t('Nombre') }}</label>
+    <input type="text" id="name" name="name" value="{{ form.name }}" maxlength="100" required placeholder="{{ t('Mi blog / Mi canal') }}">
+    <p class="help">{{ t('Solo para ti: aparece en el panel y en la etiqueta de la fuente.') }}</p>
+  </div>
+
+  {% if mode == 'new' %}
+    <fieldset class="field">
+      <legend>{{ t('Tipo de fuente') }}</legend>
+      <div class="radio-row">
+        <label class="radio"><input type="radio" name="platform" value="rss" {{ 'checked' if form.platform == 'rss' else '' }}> {{ t('Feed RSS o Atom (blog, web…)') }}</label>
+        <label class="radio"><input type="radio" name="platform" value="youtube" {{ 'checked' if form.platform == 'youtube' else '' }}> {{ t('Canal de YouTube') }}</label>
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label for="feed_input">{{ t('URL del feed o canal de YouTube') }}</label>
+      <input type="text" id="feed_input" name="feed_input" value="{{ form.feed_input }}" placeholder="{{ t('https://tu-blog.example/feed/  ·  @micanal  ·  https://youtube.com/@micanal') }}">
+      <p class="help">
+        <strong>RSS/Atom:</strong> {{ t('la URL del feed (en WordPress suele ser') }} <code>/feed/</code>; {{ t('en Ghost,') }} <code>/rss/</code>).
+        <strong>YouTube:</strong> {{ t('el @handle, la URL del canal o su ID (empieza por') }} <code>UC</code>). {{ t('Se usa el feed público del canal, sin API key.') }}
+      </p>
+    </div>
+
+    <div class="field" data-platform-group="youtube" {{ 'hidden' if form.platform != 'youtube' }}>
+      <label class="checkbox"><input type="checkbox" name="include_shorts" value="1" {{ 'checked' if form.include_shorts else '' }}> {{ t('Incluir Shorts') }}</label>
+      <p class="help">{{ t('Si lo desmarcas se usa el feed de vídeos que no son Shorts. Puedes cambiarlo eliminando la fuente y volviéndola a crear.') }}</p>
+    </div>
+  {% else %}
+    <div class="field">
+      <span class="label-like">{{ t('Tipo y feed') }}</span>
+      <p class="readonly-box">
+        <span class="badge badge-{{ source.platform }}">{{ 'YouTube' if source.platform == 'youtube' else 'RSS' }}</span>
+        <span class="break">{{ source.feed_url }}</span>
+      </p>
+      <p class="help">{{ t('Para cambiar el feed o el tipo, elimina la fuente y vuelve a crearla.') }}</p>
+    </div>
+  {% endif %}
+
+  <div class="field">
+    <label for="template">{{ t('Plantilla del post') }} <span class="muted">{{ t('(opcional)') }}</span></label>
+    <textarea id="template" name="template" rows="3"
+              data-default-rss="{{ default_templates['rss'] }}"
+              data-default-youtube="{{ default_templates['youtube'] }}"
+              placeholder="{{ default_templates[form.platform] }}">{{ form.template }}</textarea>
+    <p class="help">
+      {{ t('Déjalo vacío para usar la plantilla por defecto del tipo elegido. Campos disponibles:') }}
+      {% for field in ['{title}', '{link}', '{summary}', '{author}', '{published}', '{source}'] %}<code>{{ field }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.
+      {{ t('Si el texto se pasa de 280 caracteres en X, se recorta el título (o el resumen) automáticamente; los enlaces cuentan 23.') }}
+    </p>
+    {% if mode == 'edit' %}
+      <p class="help">{{ t('La nueva plantilla solo se aplica a los borradores que se creen a partir de ahora; los pendientes conservan su texto.') }}</p>
+    {% endif %}
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ t('Añadir fuente') if mode == 'new' else t('Guardar cambios') }}</button>
+    <a class="btn btn-ghost" href="{{ url_for('main.sources_list') }}">{{ t('Cancelar') }}</a>
+  </div>
+</form>
+{% endblock %}
