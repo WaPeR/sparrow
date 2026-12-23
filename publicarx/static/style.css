@@ -1047,16 +1047,33 @@ input[type="checkbox"] {
   }
 
   .topbar-inner {
-    gap: 6px;
+    gap: 8px 6px;
     padding-top: 10px;
+    padding-bottom: 10px;
   }
 
+  /* En móvil: marca e idioma/tema en la primera fila; navegación debajo. */
   .topbar-tools {
-    width: 100%;
+    display: contents;
+  }
+
+  .brand {
+    order: 1;
+    margin-right: auto;
+  }
+
+  .lang-switch {
+    order: 2;
+    margin-left: 0;
+  }
+
+  .theme-toggle {
+    order: 3;
   }
 
   .nav {
-    flex: 1 1 auto;
+    order: 4;
+    flex: 1 0 100%;
     justify-content: flex-start;
   }
 
