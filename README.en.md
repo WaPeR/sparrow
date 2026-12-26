@@ -1,41 +1,63 @@
-<img src="publicarx/static/icon-192.png" alt="Sparrow" width="96" height="96">
+<p align="center">
+  <img src="publicarx/static/icon-192.png" alt="Sparrow icon" width="96" height="96">
+</p>
 
-# Sparrow
+<h1 align="center">Sparrow</h1>
 
-> **Sparrow gives you a heads-up. All you have to do is publish.**
+<p align="center"><strong>Sparrow gives you a heads-up. All you have to do is publish.</strong></p>
 
-[English](README.en.md) · [Español](README.md)
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ee6a8" alt="License: MIT"></a>
+  <a href="#requirements"><img src="https://img.shields.io/badge/platform-Self--hosted-0078d4" alt="Platform: self-hosted"></a>
+  <a href="#development"><img src="https://img.shields.io/badge/built%20with-Python%20%2B%20Flask-3776ab?logo=python&amp;logoColor=white" alt="Built with Python + Flask"></a>
+</p>
 
-A lightweight, self-hosted utility that watches your **blog (RSS/Atom)** and your **YouTube channel** and prepares drafts for publishing on X (Twitter) without using the X API, without developer keys and without automating your account.
+<p align="center"><a href="README.md">Español</a> · <strong>English</strong></p>
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshot.en.png" width="82%" alt="Sparrow drafts dashboard, empty after installation">
+</p>
+
+<p align="center"><em>Sparrow drafts dashboard (empty state after installation).</em></p>
+
+<p align="center">
+  <img src="docs/fuentes.en.png" width="82%" alt="Sparrow sources screen, empty after installation">
+</p>
+
+<p align="center"><em>Sources screen, ready for your blog or your YouTube channel.</em></p>
+
+## What it is
+
+Sparrow is a lightweight, self-hosted utility that watches your **blog (RSS/Atom)** and your **YouTube channel** and prepares drafts for publishing on X (Twitter) without using the X API, without developer keys and without automating your account.
 
 The idea is simple: when a new post or video appears, Sparrow writes the text using your template, trims it if needed to fit 280 characters and notifies you. You open the dashboard, review the draft and click **“Publish on X ↗”**. That opens X's official composer with the text already written; there you only have to click **“Post”** in your own session.
 
 > **Zero cost and no risk to your account.** The X API is not used (it became pay-per-use), no X cookies or passwords are stored and the X website is not automated. The only publishing action is performed manually by you on the official X website. This is the way X's rules expressly allow for tools that generate drafts.
 
----
+## Features
 
-## How it works
+- **No X API or developer keys**: text is published from X's official composer (`x.com/intent/post`); no X cookies or passwords are stored.
+- **Two kinds of sources**: RSS/Atom feeds (every 5 minutes) and YouTube's public feed (`youtube.com/feeds/videos.xml`, no API key, every 15 minutes).
+- **Automatic baseline**: a source's first check records what is already published as `ignored`, so the dashboard is not flooded with old content.
+- **Per-source templates** with the fields `{title}`, `{link}`, `{summary}`, `{author}`, `{published}` and `{source}`.
+- **Automatic trimming to 280 characters** using the same length estimate as X (links = 23; emojis and CJK = 2).
+- **Dashboard to review and publish**: edit, live counter, “Publish on X ↗”, “I already posted it”, “Discard”, “Save”, “Copy” and “Reopen in X ↗”.
+- **History and activity log**: last 200 drafts and last 500 log entries.
+- **Optional Telegram notifications** with “Publish on X ↗” and “Open dashboard” buttons.
+- **Bilingual ES/EN and light/dark theme**, with browser language detection and an ES/EN selector.
+- **Exponential backoff retries** on transient feed errors (429/5xx).
+- **Self-hosted and lightweight**: a single process with Waitress and SQLite in WAL mode; Docker Compose or plain Python.
 
-1. The **watcher** (background worker) checks each source:
-   - RSS/Atom feeds: every **5 minutes**.
-   - YouTube feeds: every **15 minutes**.
-   - It uses conditional requests (`ETag` / `If-Modified-Since`) so it does not download what has not changed, with a 2 MB limit and a 20 s timeout.
-   - It retries transient 429/5xx responses (YouTube returns 503/404 intermittently) and, if the source keeps failing, applies exponential backoff: 1 min, 2, 4, 8… up to a maximum of 6 hours.
-2. **The first check of a source is the baseline**: it records the current entries as `ignored` and does not create drafts for what is already published. That way you can add your blog or channel without filling the dashboard with old content.
-3. When something new appears, it creates a **`pending` draft** using the source's template. The text is trimmed automatically if it exceeds 280 characters (first the title and, if needed, the summary; the link is never touched).
-4. On the dashboard, each draft has:
-   - Editable text + character counter using the same criteria as the server.
-   - **Publish on X ↗**: saves the text, validates that it fits, marks the draft as `opened` and takes you to X's official composer (`https://x.com/intent/post?text=…`).
-   - **I already posted it**: available on any pending or opened draft; moves the draft to `published` and archives it in the history (it also works if you published from the button in the Telegram notification).
-   - **Discard**: archives it as `discarded` (recoverable from the history).
-   - **Save** and **Copy** to edit/copy without leaving the page.
-   - If the draft is `opened` and you close X without publishing, it stays on the dashboard with **Reopen in X ↗**.
-5. **History**: published and discarded drafts (with a **Back to draft** button to return them to the queue without duplicating anything) and the activity log.
-6. **Sources**: add, edit name/template, **Test source** (immediately creates a draft from the latest entry in the feed), **Check now**, pause/resume and delete.
+## Requirements
 
----
+- **Docker:** Docker Engine and the `docker compose` plugin (recommended option on Linux).
+- **Python:** Python 3.11 or higher (tested with 3.12).
+- **HTTPS (optional):** if you are going to use it from outside your home, a reverse proxy (Caddy, Nginx, Traefik…) that terminates TLS.
+- A modern browser to use the dashboard.
 
-## Getting started
+## Installation
 
 ### Option A: Docker Compose (recommended on Linux)
 
@@ -103,40 +125,6 @@ PUBLICARX_SECURE_COOKIES=1
 ```
 
 `PUBLICARX_BASE_URL` is used for the “Open dashboard” button in Telegram; `PUBLICARX_SECURE_COOKIES=1` marks the session cookie as `Secure`.
-
----
-
-## Configuration (environment variables)
-
-| Variable | Default | Description |
-|---|---|---|
-| `PUBLICARX_PASSWORD` | *(generated)* | Administration password for the interface. If empty, it is generated and saved in `DATA_DIR/initial_password.txt`. |
-| `PUBLICARX_SECRET_KEY` | *(generated)* | Key to sign the session cookie. If empty, it is generated in `DATA_DIR/.secret_key`. |
-| `PUBLICARX_DATA_DIR` | `./data` (`/data` in Docker) | Data directory (SQLite, key, initial password). |
-| `PUBLICARX_HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Waitress listen interface. Use `127.0.0.1` if there is no proxy in front; inside the container `0.0.0.0` is required. |
-| `PUBLICARX_PORT` | `8080` | Listen port. |
-| `PUBLICARX_BASE_URL` | empty | Public URL of the app (no trailing slash), used in Telegram notifications. |
-| `PUBLICARX_TIMEZONE` | `UTC` | Time zone for displaying dates in the interface (e.g. `Europe/Madrid`, `America/Bogota`). Everything is stored in UTC in the database. |
-| `PUBLICARX_LANGUAGE` | `es` | Initial language for the worker, Telegram notifications and activity log (`es` or `en`). The interface language is detected from the browser or chosen with the ES/EN selector. |
-| `PUBLICARX_SECURE_COOKIES` | `0` | Set it to `1` if you serve the app behind HTTPS. |
-| `PUBLICARX_FEED_TIMEOUT` | `20` | Timeout in seconds per feed request. |
-| `PUBLICARX_MAX_FEED_BYTES` | `2097152` (2 MB) | Maximum accepted feed size. |
-| `TELEGRAM_BOT_TOKEN` | empty | Optional: Telegram bot token for new draft notifications. |
-| `TELEGRAM_CHAT_ID` | empty | Optional: your chat_id (or a group's) to receive the notification. |
-
-In Docker Compose these variables are read from the `.env` file (`env_file: .env`).
-
-### Optional Telegram notifications
-
-Sparrow can notify you when it creates new drafts:
-
-1. Create a bot with [@BotFather](https://t.me/BotFather) and copy the token.
-2. Start a conversation with your bot and get your `chat_id` (for example with [@userinfobot](https://t.me/userinfobot) or the `getUpdates` method).
-3. Fill in `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `.env` and restart.
-
-Each notification includes a **“Publish on X ↗”** button that opens the official composer with the text already filled in (it is an `x.com/intent/post` link, not an action that changes anything in your account or in the app) and, if you set `PUBLICARX_BASE_URL`, another **“Open dashboard”** button. If Telegram fails, the draft is still created and the failure is only written to the log. At most 5 notifications are sent per check.
-
----
 
 ## Usage
 
@@ -225,9 +213,39 @@ The template is validated on save: only the fields above are allowed, without fo
 - **History** shows the last 200 published or discarded drafts, with their text and the **Back to draft** button (they return to `pending`; if the entry is still in the feed, it is not duplicated because it is deduplicated by entry identifier).
 - Below is the **activity log** (last 500 entries): baseline, drafts created, feed errors, manual tests, composer openings, confirmed publications, etc. It is shown in the configured time zone.
 
----
+## Configuration
 
-## Security and privacy
+Environment variables:
+
+| Variable | Default | Description |
+|---|---|---|
+| `PUBLICARX_PASSWORD` | *(generated)* | Administration password for the interface. If empty, it is generated and saved in `DATA_DIR/initial_password.txt`. |
+| `PUBLICARX_SECRET_KEY` | *(generated)* | Key to sign the session cookie. If empty, it is generated in `DATA_DIR/.secret_key`. |
+| `PUBLICARX_DATA_DIR` | `./data` (`/data` in Docker) | Data directory (SQLite, key, initial password). |
+| `PUBLICARX_HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Waitress listen interface. Use `127.0.0.1` if there is no proxy in front; inside the container `0.0.0.0` is required. |
+| `PUBLICARX_PORT` | `8080` | Listen port. |
+| `PUBLICARX_BASE_URL` | empty | Public URL of the app (no trailing slash), used in Telegram notifications. |
+| `PUBLICARX_TIMEZONE` | `UTC` | Time zone for displaying dates in the interface (e.g. `Europe/Madrid`, `America/Bogota`). Everything is stored in UTC in the database. |
+| `PUBLICARX_LANGUAGE` | `es` | Initial language for the worker, Telegram notifications and activity log (`es` or `en`). The interface language is detected from the browser or chosen with the ES/EN selector. |
+| `PUBLICARX_SECURE_COOKIES` | `0` | Set it to `1` if you serve the app behind HTTPS. |
+| `PUBLICARX_FEED_TIMEOUT` | `20` | Timeout in seconds per feed request. |
+| `PUBLICARX_MAX_FEED_BYTES` | `2097152` (2 MB) | Maximum accepted feed size. |
+| `TELEGRAM_BOT_TOKEN` | empty | Optional: Telegram bot token for new draft notifications. |
+| `TELEGRAM_CHAT_ID` | empty | Optional: your chat_id (or a group's) to receive the notification. |
+
+In Docker Compose these variables are read from the `.env` file (`env_file: .env`).
+
+### Optional Telegram notifications
+
+Sparrow can notify you when it creates new drafts:
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy the token.
+2. Start a conversation with your bot and get your `chat_id` (for example with [@userinfobot](https://t.me/userinfobot) or the `getUpdates` method).
+3. Fill in `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `.env` and restart.
+
+Each notification includes a **“Publish on X ↗”** button that opens the official composer with the text already filled in (it is an `x.com/intent/post` link, not an action that changes anything in your account or in the app) and, if you set `PUBLICARX_BASE_URL`, another **“Open dashboard”** button. If Telegram fails, the draft is still created and the failure is only written to the log. At most 5 notifications are sent per check.
+
+## Privacy and security
 
 - **No X credentials**: there are no X keys, tokens, browser cookies or passwords anywhere. No third-party services are used for publishing either.
 - **Password-protected access** with a signed session (`HttpOnly`, `SameSite=Lax` cookie, and `Secure` if you enable it). POST requests are protected with a CSRF token; state-changing routes only accept POST (never GET links that could be prefetched).
@@ -241,8 +259,6 @@ The template is validated on save: only the fields above are allowed, without fo
   - YouTube's feed only includes the latest ~15 entries and may fail intermittently (503/404); the watcher retries with increasing backoff.
   - The character counter is a faithful estimate of X's rules (links = 23, CJK/emoji = 2), but X may apply its own nuances (for example with certain domains); if X's composer warns you that you exceed the limit, trim the text on the dashboard.
   - YouTube's feed does not reliably include Shorts if the channel does not publish them in the general feed; the “Include Shorts” option only chooses between `channel_id` and `playlist_id=UULF…`.
-
----
 
 ## Backup and maintenance
 
@@ -258,8 +274,6 @@ The template is validated on save: only the fields above are allowed, without fo
 - The database uses SQLite in WAL mode (`publicarx.db`, `publicarx.db-wal`, `publicarx.db-shm`): always copy the whole folder with the app stopped.
 - To start from scratch: delete the volume or the `data/` folder and restart.
 
----
-
 ## Troubleshooting
 
 | Symptom | Probable cause and fix |
@@ -274,9 +288,9 @@ The template is validated on save: only the fields above are allowed, without fo
 | I lost the password | If the app generated it, it is in `DATA_DIR/initial_password.txt`. If you set it in `.env`, change it there and restart. |
 | “Too many failed attempts” when signing in | Wait a few minutes. The limit is 10 failures per IP every 10 minutes (in memory). |
 
----
+## Development
 
-## Development and testing
+### Tests
 
 ```bash
 python -m venv .venv
@@ -331,8 +345,6 @@ requirements.txt, requirements-dev.txt
 | POST | `/sources/<id>/toggle` | Pause or resume. |
 | POST | `/sources/<id>/delete` | Delete the source (and its drafts). |
 | GET | `/healthz` | Service health (no authentication). |
-
----
 
 ## License
 

@@ -1,41 +1,63 @@
-<img src="publicarx/static/icon-192.png" alt="Sparrow" width="96" height="96">
+<p align="center">
+  <img src="publicarx/static/icon-192.png" alt="Icono de Sparrow" width="96" height="96">
+</p>
 
-# Sparrow
+<h1 align="center">Sparrow</h1>
 
-> **Sparrow te avisa. Tú solo tienes que publicar.**
+<p align="center"><strong>Sparrow te avisa. Tú solo tienes que publicar.</strong></p>
 
-[Español](README.md) · [English](README.en.md)
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ee6a8" alt="Licencia: MIT"></a>
+  <a href="#requisitos"><img src="https://img.shields.io/badge/platform-Self--hosted-0078d4" alt="Plataforma: autoalojado"></a>
+  <a href="#desarrollo"><img src="https://img.shields.io/badge/built%20with-Python%20%2B%20Flask-3776ab?logo=python&amp;logoColor=white" alt="Hecho con Python + Flask"></a>
+</p>
 
-Utilidad ligera y autoalojada que vigila tu **blog (RSS/Atom)** y tu **canal de YouTube** y te prepara borradores para publicar en X (Twitter) sin usar la API de X, sin claves de desarrollador y sin automatizar tu cuenta.
+<p align="center"><strong>Español</strong> · <a href="README.en.md">English</a></p>
+
+## Capturas
+
+<p align="center">
+  <img src="docs/screenshot.png" width="82%" alt="Panel de borradores de Sparrow, vacío tras la instalación">
+</p>
+
+<p align="center"><em>Panel de borradores de Sparrow (estado vacío tras la instalación).</em></p>
+
+<p align="center">
+  <img src="docs/fuentes.png" width="82%" alt="Pantalla de fuentes de Sparrow, vacía tras la instalación">
+</p>
+
+<p align="center"><em>Pantalla de fuentes, lista para añadir tu blog o tu canal de YouTube.</em></p>
+
+## Qué es
+
+Sparrow es una utilidad ligera y autoalojada que vigila tu **blog (RSS/Atom)** y tu **canal de YouTube** y te prepara borradores para publicar en X (Twitter) sin usar la API de X, sin claves de desarrollador y sin automatizar tu cuenta.
 
 La idea es sencilla: cuando aparece una entrada o un vídeo nuevo, Sparrow redacta el texto con tu plantilla, lo recorta si hace falta para que quepa en 280 caracteres y te avisa. Tú entras en el panel, revisas el borrador y pulsas **«Publicar en X ↗»**. Eso abre el compositor oficial de X con el texto ya escrito; allí solo tienes que pulsar **«Publicar»** en tu propia sesión.
 
 > **Coste 0 y sin riesgo para tu cuenta.** No se usa la API de X (que pasó a ser de pago por uso), no se guardan cookies ni contraseñas de X y no se automatiza el sitio web de X. La única acción de publicación la haces tú manualmente en la web oficial de X. Es la forma que las reglas de X permiten expresamente para herramientas que generan borradores.
 
----
+## Características
 
-## Cómo funciona
+- **Sin API de X ni claves de desarrollador**: el texto se publica desde el compositor oficial de X (`x.com/intent/post`); no se guardan cookies ni contraseñas de X.
+- **Dos tipos de fuente**: feeds RSS/Atom (cada 5 minutos) y el feed público de YouTube (`youtube.com/feeds/videos.xml`, sin API key, cada 15 minutos).
+- **Línea base automática**: la primera comprobación de una fuente registra lo ya publicado como `ignored`, sin llenar el panel de contenido antiguo.
+- **Plantillas por fuente** con los campos `{title}`, `{link}`, `{summary}`, `{author}`, `{published}` y `{source}`.
+- **Recorte automático a 280 caracteres** con la misma estimación de longitud que X (enlaces = 23; emojis y CJK = 2).
+- **Panel para revisar y publicar**: editar, contador en vivo, «Publicar en X ↗», «Ya lo publiqué», «Descartar», «Guardar», «Copiar» y «Reabrir en X ↗».
+- **Historial y registro de actividad**: últimos 200 borradores y últimas 500 entradas del registro.
+- **Avisos opcionales por Telegram** con botones «Publicar en X ↗» y «Abrir panel».
+- **Bilingüe ES/EN y tema claro/oscuro**, con detección del idioma del navegador y selector ES/EN.
+- **Reintentos con espera exponencial** ante errores pasajeros (429/5xx) de los feeds.
+- **Autoalojado y ligero**: un único proceso con Waitress y SQLite en modo WAL; Docker Compose o Python directo.
 
-1. El **vigilante** (worker en segundo plano) consulta cada fuente:
-   - Feeds RSS/Atom: cada **5 minutos**.
-   - Feeds de YouTube: cada **15 minutos**.
-   - Usa peticiones condicionales (`ETag` / `If-Modified-Since`) para no descargar lo que no ha cambiado, con límite de 2 MB y timeout de 20 s.
-   - Reintenta respuestas pasajeras 429/5xx (YouTube devuelve 503/404 de forma intermitente) y, si la fuente sigue fallando, aplica espera exponencial: 1 min, 2, 4, 8… hasta un máximo de 6 horas.
-2. **La primera comprobación de una fuente es la línea base**: registra las entradas actuales como `ignored` y no crea borradores de lo ya publicado. Así puedes añadir tu blog o canal sin que se llene el panel de contenido antiguo.
-3. Cuando aparece algo nuevo, crea un **borrador `pending`** con la plantilla de la fuente. El texto se recorta automáticamente si supera los 280 caracteres (primero el título y, si hace falta, el resumen; el enlace nunca se toca).
-4. En el panel, cada borrador tiene:
-   - Texto editable + contador de caracteres con el mismo criterio que el servidor.
-   - **Publicar en X ↗**: guarda el texto, valida que cabe, marca el borrador como `opened` y te lleva al compositor oficial de X (`https://x.com/intent/post?text=…`).
-   - **Ya lo publiqué**: disponible en cualquier borrador pendiente o abierto; mueve el borrador a `published` y lo archiva en el historial (también sirve si publicaste desde el botón del aviso de Telegram).
-   - **Descartar**: lo archiva como `discarded` (recuperable desde el historial).
-   - **Guardar** y **Copiar** para editar/copiar sin salir.
-   - Si el borrador está en `opened` y cierras X sin publicar, sigue en el panel con **Reabrir en X ↗**.
-5. **Historial**: publicados, descartados (con botón **Volver a borrador** para reponerlos en la cola sin duplicar nada) y el registro de actividad.
-6. **Fuentes**: añadir, editar nombre/plantilla, **Probar fuente** (crea ahora un borrador con la última entrada del feed), **Comprobar ahora**, pausar/reactivar y eliminar.
+## Requisitos
 
----
+- **Docker:** Docker Engine y el plugin `docker compose` (opción recomendada en Linux).
+- **Python:** Python 3.11 o superior (probado con 3.12).
+- **HTTPS (opcional):** si vas a usarlo desde fuera de casa, un proxy inverso (Caddy, Nginx, Traefik…) que termine TLS.
+- Un navegador moderno para usar el panel.
 
-## Puesta en marcha
+## Instalación
 
 ### Opción A: Docker Compose (recomendada en Linux)
 
@@ -103,40 +125,6 @@ PUBLICARX_SECURE_COOKIES=1
 ```
 
 `PUBLICARX_BASE_URL` se usa para el botón «Abrir panel» de Telegram; `PUBLICARX_SECURE_COOKIES=1` marca la cookie de sesión como `Secure`.
-
----
-
-## Configuración (variables de entorno)
-
-| Variable | Por defecto | Descripción |
-|---|---|---|
-| `PUBLICARX_PASSWORD` | *(se genera)* | Contraseña de administración de la interfaz. Si está vacía, se genera y guarda en `DATA_DIR/initial_password.txt`. |
-| `PUBLICARX_SECRET_KEY` | *(se genera)* | Clave para firmar la cookie de sesión. Si está vacía, se genera en `DATA_DIR/.secret_key`. |
-| `PUBLICARX_DATA_DIR` | `./data` (`/data` en Docker) | Directorio de datos (SQLite, clave, contraseña inicial). |
-| `PUBLICARX_HOST` | `127.0.0.1` (`0.0.0.0` en Docker) | Interfaz de escucha de Waitress. Usa `127.0.0.1` si no hay proxy delante; dentro del contenedor es necesario `0.0.0.0`. |
-| `PUBLICARX_PORT` | `8080` | Puerto de escucha. |
-| `PUBLICARX_BASE_URL` | vacío | URL pública de la app (sin barra final), usada en avisos de Telegram. |
-| `PUBLICARX_TIMEZONE` | `UTC` | Zona horaria para mostrar fechas en la interfaz (p. ej. `Europe/Madrid`, `America/Bogota`). En la base de datos todo se guarda en UTC. |
-| `PUBLICARX_LANGUAGE` | `es` | Idioma inicial para el worker, los avisos de Telegram y el registro de actividad (`es` o `en`). El idioma de la interfaz se detecta del navegador o se elige con el selector ES/EN. |
-| `PUBLICARX_SECURE_COOKIES` | `0` | Ponlo a `1` si sirves la app detrás de HTTPS. |
-| `PUBLICARX_FEED_TIMEOUT` | `20` | Timeout en segundos por petición a un feed. |
-| `PUBLICARX_MAX_FEED_BYTES` | `2097152` (2 MB) | Tamaño máximo aceptado para un feed. |
-| `TELEGRAM_BOT_TOKEN` | vacío | Opcional: token de bot de Telegram para avisos de borradores nuevos. |
-| `TELEGRAM_CHAT_ID` | vacío | Opcional: tu chat_id (o el de un grupo) donde recibir el aviso. |
-
-En Docker Compose estas variables se leen del archivo `.env` (`env_file: .env`).
-
-### Avisos opcionales por Telegram
-
-Sparrow puede avisarte cuando crea borradores nuevos:
-
-1. Crea un bot con [@BotFather](https://t.me/BotFather) y copia el token.
-2. Inicia una conversación con tu bot y obtén tu `chat_id` (por ejemplo con [@userinfobot](https://t.me/userinfobot) o el método `getUpdates`).
-3. Rellena `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en `.env` y reinicia.
-
-Cada aviso incluye un botón **«Publicar en X ↗»** que abre el compositor oficial con el texto ya puesto (es un enlace `x.com/intent/post`, no una acción que cambie nada en tu cuenta ni en la app) y, si defines `PUBLICARX_BASE_URL`, otro botón **«Abrir panel»**. Si Telegram falla, el borrador se crea igualmente y el fallo solo se anota en el log. Se envían como máximo 5 avisos por comprobación.
-
----
 
 ## Uso
 
@@ -225,9 +213,39 @@ La plantilla se valida al guardar: solo se admiten los campos anteriores, sin fo
 - **Historial** muestra los últimos 200 borradores publicados o descartados, con su texto y el botón **Volver a borrador** (vuelven a `pending`; si la entrada sigue en el feed, no se duplica porque se deduplica por identificador de la entrada).
 - Debajo está el **registro de actividad** (últimas 500 entradas): línea base, borradores creados, errores de feeds, pruebas manuales, aperturas del compositor, publicaciones confirmadas, etc. Se muestra en la zona horaria configurada.
 
----
+## Configuración
 
-## Seguridad y privacidad
+Variables de entorno:
+
+| Variable | Por defecto | Descripción |
+|---|---|---|
+| `PUBLICARX_PASSWORD` | *(se genera)* | Contraseña de administración de la interfaz. Si está vacía, se genera y guarda en `DATA_DIR/initial_password.txt`. |
+| `PUBLICARX_SECRET_KEY` | *(se genera)* | Clave para firmar la cookie de sesión. Si está vacía, se genera en `DATA_DIR/.secret_key`. |
+| `PUBLICARX_DATA_DIR` | `./data` (`/data` en Docker) | Directorio de datos (SQLite, clave, contraseña inicial). |
+| `PUBLICARX_HOST` | `127.0.0.1` (`0.0.0.0` en Docker) | Interfaz de escucha de Waitress. Usa `127.0.0.1` si no hay proxy delante; dentro del contenedor es necesario `0.0.0.0`. |
+| `PUBLICARX_PORT` | `8080` | Puerto de escucha. |
+| `PUBLICARX_BASE_URL` | vacío | URL pública de la app (sin barra final), usada en avisos de Telegram. |
+| `PUBLICARX_TIMEZONE` | `UTC` | Zona horaria para mostrar fechas en la interfaz (p. ej. `Europe/Madrid`, `America/Bogota`). En la base de datos todo se guarda en UTC. |
+| `PUBLICARX_LANGUAGE` | `es` | Idioma inicial para el worker, los avisos de Telegram y el registro de actividad (`es` o `en`). El idioma de la interfaz se detecta del navegador o se elige con el selector ES/EN. |
+| `PUBLICARX_SECURE_COOKIES` | `0` | Ponlo a `1` si sirves la app detrás de HTTPS. |
+| `PUBLICARX_FEED_TIMEOUT` | `20` | Timeout en segundos por petición a un feed. |
+| `PUBLICARX_MAX_FEED_BYTES` | `2097152` (2 MB) | Tamaño máximo aceptado para un feed. |
+| `TELEGRAM_BOT_TOKEN` | vacío | Opcional: token de bot de Telegram para avisos de borradores nuevos. |
+| `TELEGRAM_CHAT_ID` | vacío | Opcional: tu chat_id (o el de un grupo) donde recibir el aviso. |
+
+En Docker Compose estas variables se leen del archivo `.env` (`env_file: .env`).
+
+### Avisos opcionales por Telegram
+
+Sparrow puede avisarte cuando crea borradores nuevos:
+
+1. Crea un bot con [@BotFather](https://t.me/BotFather) y copia el token.
+2. Inicia una conversación con tu bot y obtén tu `chat_id` (por ejemplo con [@userinfobot](https://t.me/userinfobot) o el método `getUpdates`).
+3. Rellena `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en `.env` y reinicia.
+
+Cada aviso incluye un botón **«Publicar en X ↗»** que abre el compositor oficial con el texto ya puesto (es un enlace `x.com/intent/post`, no una acción que cambie nada en tu cuenta ni en la app) y, si defines `PUBLICARX_BASE_URL`, otro botón **«Abrir panel»**. Si Telegram falla, el borrador se crea igualmente y el fallo solo se anota en el log. Se envían como máximo 5 avisos por comprobación.
+
+## Privacidad y seguridad
 
 - **Sin credenciales de X**: no hay claves, tokens, cookies de navegador ni contraseñas de X en ningún sitio. Tampoco se usan servicios de terceros para publicar.
 - **Acceso protegido por contraseña** con sesión firmada (cookie `HttpOnly`, `SameSite=Lax`, y `Secure` si la activas). Los POST están protegidos con token CSRF; las rutas que cambian estado solo aceptan POST (nunca enlaces GET que puedan preactivarse).
@@ -241,8 +259,6 @@ La plantilla se valida al guardar: solo se admiten los campos anteriores, sin fo
   - El texto del feed de YouTube solo trae las últimas ~15 entradas y puede fallar de forma intermitente (503/404); el vigilante lo reintenta con espera creciente.
   - El contador de caracteres es una estimación fiel de las reglas de X (enlaces = 23, CJK/emoji = 2), pero X puede aplicar matices propios (por ejemplo con ciertos dominios); si el compositor de X te avisa de que te pasas, recorta el texto en el panel.
   - El feed de YouTube no incluye los Shorts de forma fiable si el canal no los publica en el feed general; la opción «Incluir Shorts» solo elige entre `channel_id` y `playlist_id=UULF…`.
-
----
 
 ## Copias de seguridad y mantenimiento
 
@@ -258,8 +274,6 @@ La plantilla se valida al guardar: solo se admiten los campos anteriores, sin fo
 - La base de datos usa SQLite en modo WAL (`publicarx.db`, `publicarx.db-wal`, `publicarx.db-shm`): copia siempre la carpeta completa con la app detenida.
 - Para empezar de cero: borra el volumen o la carpeta `data/` y reinicia.
 
----
-
 ## Solución de problemas
 
 | Síntoma | Causa probable y solución |
@@ -274,9 +288,9 @@ La plantilla se valida al guardar: solo se admiten los campos anteriores, sin fo
 | He perdido la contraseña | Si la generó la app, está en `DATA_DIR/initial_password.txt`. Si la definiste en `.env`, cámbiala ahí y reinicia. |
 | «Demasiados intentos fallidos» al entrar | Espera unos minutos. El límite es de 10 fallos por IP cada 10 minutos (en memoria). |
 
----
+## Desarrollo
 
-## Desarrollo y pruebas
+### Pruebas
 
 ```bash
 python -m venv .venv
@@ -331,8 +345,6 @@ requirements.txt, requirements-dev.txt
 | POST | `/sources/<id>/toggle` | Pausar o reactivar. |
 | POST | `/sources/<id>/delete` | Eliminar fuente (y sus borradores). |
 | GET | `/healthz` | Salud del servicio (sin autenticación). |
-
----
 
 ## Licencia
 
