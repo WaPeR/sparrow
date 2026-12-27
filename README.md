@@ -7,9 +7,9 @@
 <p align="center"><strong>Sparrow te avisa. Tú solo tienes que publicar.</strong></p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ee6a8?style=flat-square" alt="Licencia: MIT"></a>
-  <a href="#requisitos"><img src="https://img.shields.io/badge/platform-Self--hosted-0078d4?style=flat-square" alt="Plataforma: autoalojado"></a>
-  <a href="#desarrollo"><img src="https://img.shields.io/badge/built%20with-Python%20%2B%20Flask-3776ab?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Hecho con Python + Flask"></a>
+  <a href="LICENSE"><img src="docs/badges/license.svg" alt="Licencia: MIT"></a>
+  <a href="#requisitos"><img src="docs/badges/platform.svg" alt="Plataforma: autoalojado"></a>
+  <a href="#desarrollo"><img src="docs/badges/built-with.svg" alt="Hecho con Python + Flask"></a>
 </p>
 
 <p align="center"><strong>Español</strong> · <a href="README.en.md">English</a></p>
