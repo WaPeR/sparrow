@@ -7,9 +7,9 @@
 <p align="center"><strong>Sparrow gives you a heads-up. All you have to do is publish.</strong></p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ee6a8" alt="License: MIT"></a>
-  <a href="#requirements"><img src="https://img.shields.io/badge/platform-Self--hosted-0078d4" alt="Platform: self-hosted"></a>
-  <a href="#development"><img src="https://img.shields.io/badge/built%20with-Python%20%2B%20Flask-3776ab?logo=python&amp;logoColor=white" alt="Built with Python + Flask"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ee6a8?style=flat-square" alt="License: MIT"></a>
+  <a href="#requirements"><img src="https://img.shields.io/badge/platform-Self--hosted-0078d4?style=flat-square" alt="Platform: self-hosted"></a>
+  <a href="#development"><img src="https://img.shields.io/badge/built%20with-Python%20%2B%20Flask-3776ab?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Built with Python + Flask"></a>
 </p>
 
 <p align="center"><a href="README.md">Español</a> · <strong>English</strong></p>
