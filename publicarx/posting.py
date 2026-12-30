@@ -224,10 +224,12 @@ def _fit_field(template: str, values: dict, field: str, limit: int) -> dict:
 
 
 def compose_post(template: str, values: dict, limit: int = X_LIMIT) -> str:
-    """Renderiza la plantilla y recorta título/resumen para intentar caber en X.
+    """Renderiza la plantilla y recorta para intentar caber en X.
 
-    Si el texto literal de la plantilla ya supera el límite, devuelve la versión
-    más corta posible; la interfaz avisará de que hay que editarla a mano.
+    Prioriza mantener el título completo y recorta el resumen con «…»; solo si
+    el título por sí solo no cabe se recorta también el título. Si el texto
+    literal de la plantilla ya supera el límite, devuelve la versión más corta
+    posible; la interfaz avisará de que hay que editarla a mano.
     """
     template = validate_template(template)
     vals = {
@@ -242,16 +244,16 @@ def compose_post(template: str, values: dict, limit: int = X_LIMIT) -> str:
     if x_length(text) <= limit:
         return text
 
-    # 1) Recortar el título manteniendo el resto (incluido el resumen) intacto.
-    title_fit = _fit_field(template, vals, "title", limit)
-    text = render_template(template, title_fit)
+    # 1) Mantener el título entero y recortar el resumen con «…».
+    summary_fit = _fit_field(template, vals, "summary", limit)
+    text = render_template(template, summary_fit)
     if x_length(text) <= limit:
         return text
 
-    # 2) Con el resumen completo no cabe ni un título recortado: mantener el
-    #    título entero y recortar el resumen.
-    summary_fit = _fit_field(template, vals, "summary", limit)
-    text = render_template(template, summary_fit)
+    # 2) El título completo no cabe ni sin resumen: recortar el título
+    #    manteniendo el resumen intacto.
+    title_fit = _fit_field(template, vals, "title", limit)
+    text = render_template(template, title_fit)
     if x_length(text) <= limit:
         return text
 

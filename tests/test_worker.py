@@ -216,6 +216,27 @@ def test_source_without_link_still_gets_title_and_custom_template(app, monkeypat
     assert posting.x_length(draft["post_text"]) <= posting.X_LIMIT
 
 
+def test_long_summary_keeps_full_title_when_creating_draft(app, monkeypatch):
+    source_id = insert_source(app, baseline_done=1)
+    title = ("Titular completo " * 6).strip()
+    summary = ("Descripción larga " * 40).strip()
+    body = rss_bytes(
+        [rss_item(title, "https://example.com/largo", "g-largo-resumen", description=summary)]
+    )
+    _patch_fetch(monkeypatch, _feed_result(body))
+
+    with app.app_context():
+        worker.process_source(source_id)
+
+    draft = fetch_items(app, status="pending")[0]
+    text = draft["post_text"]
+    assert posting.x_length(text) <= 280
+    title_part, summary_part, link_part = text.split("\n\n")
+    assert title_part == f"📰 {title}"
+    assert summary_part.startswith("Descripción larga") and summary_part.endswith("…")
+    assert link_part == "https://example.com/largo"
+
+
 def test_long_title_is_trimmed_automatically_when_creating_draft(app, monkeypatch):
     source_id = insert_source(app, baseline_done=1)
     long_title = "Titular enorme " * 40

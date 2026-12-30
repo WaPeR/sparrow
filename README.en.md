@@ -187,8 +187,8 @@ New on the blog: {title} — {link}
 
 **280-character limit.** The counter uses the same estimate as the server: `http(s)://…` links count as 23 characters (as `t.co` does), emojis and CJK characters count 2 and the rest 1. If the text exceeds the limit when the template is applied:
 
-1. `{title}` is trimmed with “…” while keeping the rest intact.
-2. If it still does not fit (because the full summary takes too much space), the whole title is kept and `{summary}` is trimmed.
+1. The full `{title}` is kept and `{summary}` is trimmed with “…”.
+2. Only if the full title does not fit even without the summary is `{title}` trimmed with “…” (keeping the summary intact if it fits).
 3. If both are huge, the space is shared between them.
 4. The link is never trimmed. If the template's fixed text (without title or summary) already exceeds 280, the draft is created with that minimum text and the counter warns you in red so you can edit it by hand.
 
@@ -299,7 +299,7 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite (177 tests) covers: text composition and trimming with the X limit, reading RSS/Atom and the YouTube feed, retries and size validation, baseline, draft creation and deduplication, exponential backoff, the watcher thread, Telegram notifications (simulated), authentication, CSRF, login attempt limit, validations, all draft and source routes, and the bilingual interface (browser language detection, ES/EN selector and English messages). The tests do not need a network: HTTP calls are simulated with `httpx.MockTransport` or monkeypatch.
+The suite (179 tests) covers: text composition and trimming with the X limit, reading RSS/Atom and the YouTube feed, retries and size validation, baseline, draft creation and deduplication, exponential backoff, the watcher thread, Telegram notifications (simulated), authentication, CSRF, login attempt limit, validations, all draft and source routes, and the bilingual interface (browser language detection, ES/EN selector and English messages). The tests do not need a network: HTTP calls are simulated with `httpx.MockTransport` or monkeypatch.
 
 ### Project structure
 
