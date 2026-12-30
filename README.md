@@ -188,9 +188,8 @@ Nuevo en el blog: {title} — {link}
 **Límite de 280 caracteres.** El contador usa la misma estimación que el servidor: los enlaces `http(s)://…` cuentan como 23 caracteres (como hace `t.co`), los emojis y caracteres CJK cuentan 2 y el resto 1. Si al aplicar la plantilla el texto se pasa:
 
 1. Se mantiene `{title}` completo y se recorta `{summary}` con «…».
-2. Solo si el título completo no cabe ni sin resumen, se recorta `{title}` con «…» (manteniendo el resumen intacto si cabe).
-3. Si ambos son enormes, se reparte el espacio entre los dos.
-4. El enlace nunca se recorta. Si el texto fijo de la plantilla (sin título ni resumen) ya supera 280, el borrador se crea con ese texto mínimo y el contador te avisará en rojo para que lo edites a mano.
+2. Solo si el título completo no cabe ni sin resumen, se omite el resumen y se recorta `{title}` con «…»: quedan solo título y enlace, sin líneas en blanco sobrantes.
+3. El enlace nunca se recorta. Si el texto fijo de la plantilla (sin título ni resumen) ya supera 280, el borrador se crea con ese texto mínimo y el contador te avisará en rojo para que lo edites a mano.
 
 La plantilla se valida al guardar: solo se admiten los campos anteriores, sin formatos ni conversiones. Si cambias la plantilla de una fuente, se aplica a los borradores que se creen a partir de ese momento; los pendientes conservan su texto.
 
@@ -299,7 +298,7 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-La suite (179 pruebas) cubre: composición y recorte de textos con el límite de X, lectura de RSS/Atom y del feed de YouTube, reintentos y validación de tamaño, línea base, creación y deduplicación de borradores, espera exponencial, hilo del vigilante, notificaciones de Telegram (simuladas), autenticación, CSRF, límite de intentos, validaciones, todas las rutas de borradores y fuentes, y la interfaz bilingüe (detección del idioma del navegador, selector ES/EN y mensajes en inglés). Los tests no necesitan red: las llamadas HTTP se simulan con `httpx.MockTransport` o monkeypatch.
+La suite (180 pruebas) cubre: composición y recorte de textos con el límite de X, lectura de RSS/Atom y del feed de YouTube, reintentos y validación de tamaño, línea base, creación y deduplicación de borradores, espera exponencial, hilo del vigilante, notificaciones de Telegram (simuladas), autenticación, CSRF, límite de intentos, validaciones, todas las rutas de borradores y fuentes, y la interfaz bilingüe (detección del idioma del navegador, selector ES/EN y mensajes en inglés). Los tests no necesitan red: las llamadas HTTP se simulan con `httpx.MockTransport` o monkeypatch.
 
 ### Estructura del proyecto
 

@@ -237,7 +237,7 @@ def test_long_summary_keeps_full_title_when_creating_draft(app, monkeypatch):
     assert link_part == "https://example.com/largo"
 
 
-def test_long_title_is_trimmed_automatically_when_creating_draft(app, monkeypatch):
+def test_long_title_is_trimmed_and_summary_dropped_when_creating_draft(app, monkeypatch):
     source_id = insert_source(app, baseline_done=1)
     long_title = "Titular enorme " * 40
     body = rss_bytes([rss_item(long_title, "https://example.com/largo", "g-largo")])
@@ -247,9 +247,12 @@ def test_long_title_is_trimmed_automatically_when_creating_draft(app, monkeypatc
         worker.process_source(source_id)
 
     draft = fetch_items(app, status="pending")[0]
-    assert posting.x_length(draft["post_text"]) <= 280
-    assert draft["post_text"].endswith("https://example.com/largo")
-    assert "…" in draft["post_text"]
+    text = draft["post_text"]
+    assert posting.x_length(text) <= 280
+    assert text.endswith("https://example.com/largo")
+    assert "…" in text
+    assert "Resumen de prueba" not in text
+    assert text.count("\n\n") == 1
 
 
 # ---------------------------------------------------------------------------

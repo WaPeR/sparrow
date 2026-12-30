@@ -195,16 +195,31 @@ def _shorten(text: str, n: int) -> str:
     return text[:n].rstrip() + "…"
 
 
-def _fit_field(template: str, values: dict, field: str, limit: int) -> dict:
+def _render_without_summary(template: str, values: dict) -> str:
+    """Renderiza limpiando los huecos que deja un resumen vacío."""
+    text = render_template(template, values)
+    has_summary = any(
+        field_name == "summary"
+        for _literal, field_name, _spec, _conv in string.Formatter().parse(template)
+    )
+    if not has_summary:
+        return text
+    text = re.sub(r"\n(?:[ \t]*\n){2,}", "\n\n", text)
+    return text.strip()
+
+
+def _fit_field(
+    template: str, values: dict, field: str, limit: int, render=render_template
+) -> dict:
     """Devuelve una copia de ``values`` con ``field`` recortado al máximo que quepa."""
     full = values[field]
     if not full:
         return values
-    if x_length(render_template(template, values)) <= limit:
+    if x_length(render(template, values)) <= limit:
         return values  # ya cabe entero
     candidate = dict(values)
     candidate[field] = ""
-    if x_length(render_template(template, candidate)) > limit:
+    if x_length(render(template, candidate)) > limit:
         # Ni siquiera sin este campo cabe: no hay nada que recortar aquí.
         return values
     lo, hi = 1, len(full) - 1
@@ -213,7 +228,7 @@ def _fit_field(template: str, values: dict, field: str, limit: int) -> dict:
         mid = (lo + hi) // 2
         trial = dict(values)
         trial[field] = _shorten(full, mid)
-        if x_length(render_template(template, trial)) <= limit:
+        if x_length(render(template, trial)) <= limit:
             best_n = mid
             lo = mid + 1
         else:
@@ -246,50 +261,29 @@ def compose_post(template: str, values: dict, limit: int = X_LIMIT) -> str:
 
     # 1) Mantener el título entero y recortar el resumen con «…».
     summary_fit = _fit_field(template, vals, "summary", limit)
-    text = render_template(template, summary_fit)
+    if summary_fit.get("summary"):
+        text = render_template(template, summary_fit)
+    else:
+        text = _render_without_summary(template, summary_fit)
     if x_length(text) <= limit:
         return text
 
-    # 2) El título completo no cabe ni sin resumen: recortar el título
-    #    manteniendo el resumen intacto.
-    title_fit = _fit_field(template, vals, "title", limit)
-    text = render_template(template, title_fit)
+    # 2) El título completo no cabe ni sin resumen: omitir el resumen y usar
+    #    solo título + enlace, recortando el título si hace falta.
+    no_summary = {field: vals[field] for field in ALLOWED_FIELDS}
+    no_summary["summary"] = ""
+    title_fit = _fit_field(
+        template, no_summary, "title", limit, render=_render_without_summary
+    )
+    text = _render_without_summary(template, title_fit)
     if x_length(text) <= limit:
         return text
 
-    # 3) Ambos son demasiado largos: repartir el espacio disponible.
+    # 3) La plantilla (texto fijo + enlace) no cabe ni sin título ni resumen.
     blank = {field: vals[field] for field in ALLOWED_FIELDS}
     blank["title"] = ""
     blank["summary"] = ""
-    base_text = render_template(template, blank)
-    if x_length(base_text) > limit:
-        # La plantilla (texto fijo + enlace) no cabe ni sin título ni resumen.
-        return base_text
-
-    title_alone = _fit_field(template, {**blank, "title": vals["title"]}, "title", limit)["title"]
-    summary_alone = _fit_field(
-        template, {**blank, "summary": vals["summary"]}, "summary", limit
-    )["summary"]
-    if not title_alone and not summary_alone:
-        return base_text
-    if not title_alone:
-        return render_template(template, {**blank, "summary": summary_alone})
-    if not summary_alone:
-        return render_template(template, {**blank, "title": title_alone})
-
-    # Mitad del título recortado como punto de partida; después el resumen
-    # ocupa lo que necesita y el título recupera todo el espacio sobrante.
-    with_half = {
-        **blank,
-        "title": _shorten(vals["title"], max(1, len(title_alone) // 2)),
-        "summary": vals["summary"],
-    }
-    summary_fit = _fit_field(template, with_half, "summary", limit)
-    final = _fit_field(template, {**summary_fit, "title": vals["title"]}, "title", limit)
-    final_text = render_template(template, final)
-    if x_length(final_text) <= limit:
-        return final_text
-    return render_template(template, summary_fit)
+    return _render_without_summary(template, blank)
 
 
 def intent_url(text: str) -> str:

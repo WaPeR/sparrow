@@ -105,7 +105,7 @@ def test_compose_counts_long_link_as_23():
     assert link in text  # el enlace nunca se recorta
 
 
-def test_compose_trims_both_title_and_summary_when_both_are_huge():
+def test_compose_with_huge_title_and_summary_uses_only_title_and_link():
     template = "{title}\n\n{summary}\n\n{link}"
     values = {
         "title": "Titular enorme " * 60,
@@ -114,10 +114,11 @@ def test_compose_trims_both_title_and_summary_when_both_are_huge():
     }
     text = posting.compose_post(template, values)
     assert posting.x_length(text) <= 280
-    assert text.startswith("Titular enorme Titular")
-    assert "\n\nResumen larguísimo" in text
-    assert text.endswith("\n\nhttps://example.com/noticia")
-    assert text.count("…") == 2
+    title_part, link_part = text.split("\n\n")
+    assert title_part.startswith("Titular enorme Titular") and title_part.endswith("…")
+    assert "Resumen" not in text
+    assert link_part == "https://example.com/noticia"
+    assert text.count("…") == 1
 
 
 def test_compose_with_long_title_and_long_summary_keeps_full_title():
@@ -145,16 +146,23 @@ def test_compose_keeps_full_title_and_trims_summary_first():
     assert link_part == "https://example.com/x"
 
 
-def test_compose_trims_title_only_when_title_alone_cannot_fit():
+def test_compose_drops_summary_when_title_alone_cannot_fit():
     template = "{title}\n\n{summary}\n\n{link}"
     values = {"title": "T" * 350, "summary": "Resumen corto", "link": "https://example.com/x"}
     text = posting.compose_post(template, values)
     assert posting.x_length(text) <= 280
-    title_part, summary_part, link_part = text.split("\n\n")
+    title_part, link_part = text.split("\n\n")
     assert title_part.startswith("T" * 100) and title_part.endswith("…")
     assert len(title_part) < 350
-    assert summary_part == "Resumen corto"
+    assert "Resumen corto" not in text
     assert link_part == "https://example.com/x"
+
+
+def test_compose_without_summary_collapses_leftover_blank_lines():
+    template = "📰 {title}\n\n{summary}\n\n{link}"
+    values = {"title": "T" * 252, "summary": "", "link": "https://example.com/x"}
+    text = posting.compose_post(template, values)
+    assert text == "📰 " + "T" * 252 + "\n\nhttps://example.com/x"
 
 
 def test_compose_keeps_full_title_and_trims_summary_when_summary_is_huge():
